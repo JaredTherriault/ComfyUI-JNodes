@@ -2391,11 +2391,25 @@ export class ContextPreview extends ImageDrawerContext {
 				this.createPreviewElement();
 			}
 	
-			api.addEventListener("b_preview", ({ detail }) => {
+			// Prefer "b_preview_with_metadata" (image in detail.blob; "b_preview" is deprecated in the
+			// ComfyUI frontend). Keep "b_preview" for older frontends/servers and legacy-only preview
+			// frames; the frontend emits both for metadata frames, so skip the Blob already shown.
+			const showPreview = (blob) => {
 				if (this.animateInterval) { return; }
 				this.canvas.style.display = "none";
 				this.img.style.display = "unset";
-				this.show(URL.createObjectURL(detail), app.runningNodeId);
+				this.show(URL.createObjectURL(blob), app.runningNodeId);
+			};
+
+			api.addEventListener("b_preview_with_metadata", ({ detail }) => {
+				if (!detail?.blob) { return; }
+				this.lastMetadataBlob = detail.blob;
+				showPreview(detail.blob);
+			});
+
+			api.addEventListener("b_preview", ({ detail }) => {
+				if (!detail || detail === this.lastMetadataBlob) { return; }
+				showPreview(detail);
 			});
 
 			api.addEventListener('VHS_latentpreview', ({ detail }) => {
