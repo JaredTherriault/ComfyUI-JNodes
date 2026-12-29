@@ -705,6 +705,55 @@ class LoadVisualMediaFromPath_List(LoadVisualMediaFromPath_Batch):
         
         return images
 
+class LoadVisualMediaFromPathList:
+    """
+    Loads images from a list of file path strings.
+    Uses LoadVisualMediaFromPath.load_media_cv directly for each path.
+    Outputs a list of individual image tensors (NOT batched).
+    """
+
+    INPUT_IS_LIST = True
+
+    @classmethod
+    def INPUT_TYPES(s):
+        return {
+            "required": {
+                "paths": ("STRING", {"default": "", "forceInput": True}),
+                "discard_transparency": ("BOOLEAN", {"default": True}),
+            },
+        }
+
+    RETURN_TYPES = ("IMAGE",)
+    RETURN_NAMES = ("images",)
+    OUTPUT_IS_LIST = (True,)
+    FUNCTION = "load_images"
+    CATEGORY = "image/loading"
+
+    def load_images(self, paths, discard_transparency=True):
+        images = []
+        for path in paths:
+            if not path or not os.path.isfile(path):
+                continue
+            try:
+                return_value = LoadVisualMediaFromPath.load_media_cv(
+                    media_path=path,
+                    start_at_n=0,
+                    start_at_unit="frames",
+                    sample_next_n=0,
+                    sample_next_unit="frames",
+                    frame_skip=0,
+                    discard_transparency=discard_transparency,
+                    extract_audio=False,
+                )
+                if return_value and return_value[0] is not None and len(return_value[0]) > 0:
+                    for img_tensor in return_value[0]:
+                        images.append(img_tensor.unsqueeze(0))
+            except Exception as e:
+                logger.warning(f"LoadVisualMediaFromPathList: Failed to load '{path}': {e}")
+                continue
+
+        return (images,)
+
 class UploadVisualMedia:
     """
     This is based on UploadVideo found in Kosinkadink's VideoHelperSuite, but that was something I contributed.
@@ -871,6 +920,7 @@ NODE_CLASS_MAPPINGS = {
     "JNodes_LoadVisualMediaFromPath": LoadVisualMediaFromPath,
     "JNodes_LoadVisualMediaFromPath_Batch": LoadVisualMediaFromPath_Batch,
     "JNodes_LoadVisualMediaFromPath_List": LoadVisualMediaFromPath_List,
+    "JNodes_LoadVisualMediaFromPathList": LoadVisualMediaFromPathList,
     "JNodes_UploadVisualMedia": UploadVisualMedia,
     "JNodes_CreateStereoscopicImageFromDepth": CreateStereoscopicImageFromDepth,
 
@@ -885,6 +935,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "JNodes_LoadVisualMediaFromPath": "Load Visual Media From Path",
     "JNodes_LoadVisualMediaFromPath_Batch": "Load Visual Media From Path (Batch)",
     "JNodes_LoadVisualMediaFromPath_List": "Load Visual Media From Path (List)",
+    "JNodes_LoadVisualMediaFromPathList": "Load Visual Media From Path List",
     "JNodes_UploadVisualMedia": "Upload Visual Media",
     "JNodes_CreateStereoscopicImageFromDepth": "Create Stereoscopic Image From Depth (Experimental)",
 
