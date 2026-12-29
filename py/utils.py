@@ -390,6 +390,17 @@ def is_pil_image(obj):
 def is_torch_tensor(obj):
     return isinstance(obj, torch.Tensor)
 
+def get_string_from_list(string_list, index):
+    if not string_list:
+        raise ValueError("Input string list is empty")
+    idx = max(0, min(index, len(string_list) - 1))
+    return string_list[idx]
+
+
+def get_string_list_count(string_list):
+    return len(string_list) if string_list else 0
+
+
 def get_creation_time(file_path):
     """Get file creation time if available, otherwise fallback to modification time."""
     try:
