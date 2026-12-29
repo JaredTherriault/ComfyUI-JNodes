@@ -1,5 +1,7 @@
 import os
 import re
+import csv
+import json
 
 import folder_paths
 from .logger import logger
@@ -375,6 +377,128 @@ class SelectRandomFileFromDirectory:
         
         return (selected_file,)
 
+class SelectFilesFromDirectoryBasedOnCsvProperties:
+    RETURN_TYPES = ("STRING",)
+    RETURN_NAMES = ("paths",)
+    OUTPUT_IS_LIST = (True,)
+    FUNCTION = "filter_files"
+    CATEGORY = "file/filter"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "input_folder": ("STRING", {"multiline": False}),
+                "csv_path": ("STRING", {"multiline": False}),
+                "filename_column": ("STRING", {"default": "", "multiline": False}),
+                "filter_data": ("STRING", {"default": "{}", "multiline": True}),
+                "extension_filter": ("STRING", {"default": "", "multiline": False}),
+                "limit": ("INT", {"default": 0, "min": 0, "max": 10000, "step": 1}),
+            }
+        }
+
+    def filter_files(self, input_folder, csv_path, filename_column, filter_data, extension_filter, limit):
+        # Step 1: Extension filter
+        extension_filter = [
+            x.strip().lower() if x.strip().startswith(".") else f".{x.strip().lower()}"
+            for x in extension_filter.split(",") if x.strip()
+        ]
+
+        # Step 2: Discover files on disk
+        basename_to_path = {}
+        all_paths = []
+        for root, dirs, files in os.walk(resolve_file_path(input_folder)):
+            for file in files:
+                ext = os.path.splitext(file)[1].lower()
+                if not extension_filter or ext in extension_filter:
+                    abs_path = os.path.join(root, file)
+                    basename_to_path[file] = abs_path
+                    all_paths.append(abs_path)
+
+        # Step 3: Read CSV and resolve filename column
+        csv_rows = []
+        column_names = []
+        resolved_column = None
+
+        resolved_csv_path = resolve_file_path(csv_path)
+        with open(resolved_csv_path, "r", newline="", encoding="utf-8-sig") as f:
+            reader = csv.DictReader(f)
+            column_names = reader.fieldnames or []
+            csv_rows = list(reader)
+
+        if filename_column:
+            resolved_column = filename_column
+        else:
+            # Auto-detect path-like column
+            path_keywords = ["file", "image", "path", "name"]
+            path_like_exts = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tiff", ".tif", ".svg"}
+            best_col = None
+            best_score = -1
+
+            for col in column_names:
+                has_path_like = False
+                score = 0
+                for row in csv_rows:
+                    val = (row.get(col) or "").strip()
+                    if not val:
+                        continue
+                    if "/" in val or "\\" in val or "." in val:
+                        has_path_like = True
+                    low_val = val.lower()
+                    for ext in path_like_exts:
+                        if low_val.endswith(ext):
+                            has_path_like = True
+                            break
+                if has_path_like:
+                    col_lower = col.lower()
+                    name_score = sum(1 for kw in path_keywords if kw in col_lower)
+                    if name_score > best_score:
+                        best_score = name_score
+                        best_col = col
+
+            if best_col is not None:
+                resolved_column = best_col
+            elif column_names:
+                resolved_column = column_names[0]
+
+        # Step 4: Parse filter_data
+        filters = {}
+        if filter_data and filter_data.strip():
+            try:
+                parsed = json.loads(filter_data)
+                if isinstance(parsed, dict):
+                    filters = {k: [str(v_item) for v_item in v] for k, v in parsed.items() if isinstance(v, list)}
+            except (json.JSONDecodeError, TypeError):
+                pass
+
+        # Step 5: Match filenames to disk paths
+        results = []
+        for row in csv_rows:
+            # Apply filters
+            match_all = True
+            for col_name, filter_values in filters.items():
+                row_val = (row.get(col_name) or "").strip()
+                if row_val not in filter_values:
+                    match_all = False
+                    break
+            if not match_all:
+                continue
+
+            if not resolved_column:
+                continue
+
+            filename = (row.get(resolved_column) or "").strip()
+            if filename and filename in basename_to_path:
+                results.append(basename_to_path[filename])
+
+        # Step 6: Apply limit
+        if limit > 0:
+            results = results[:limit]
+
+        # Step 7: Return
+        return (results,)
+
+
 NODE_CLASS_MAPPINGS = {
     
     # selector_nodes
@@ -387,6 +511,7 @@ NODE_CLASS_MAPPINGS = {
     "JNodes_SchedulerSelectorWithString": SchedulerSelector,
     "JNodes_ImageFormatSelector": ImageFormatSelector,
     "JNodes_SelectRandomFileFromDirectory": SelectRandomFileFromDirectory,
+    "JNodes_SelectFilesFromDirectoryBasedOnCsvProperties": SelectFilesFromDirectoryBasedOnCsvProperties,
 
 }
 
@@ -402,5 +527,6 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "JNodes_SchedulerSelectorWithString": "Scheduler Selector + String",
     "JNodes_ImageFormatSelector": "Image Format Selector",
     "JNodes_SelectRandomFileFromDirectory": "Select Random File From Directory",
+    "JNodes_SelectFilesFromDirectoryBasedOnCsvProperties": "Select Files From Directory Based On CSV Properties",
 
 }
