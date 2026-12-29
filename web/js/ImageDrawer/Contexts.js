@@ -475,6 +475,9 @@ export class ContextModel extends ContextRefreshable {
 			}
 			await Promise.all(promises);
 			await imageDrawerListInstance.replaceImageListChildren(newModels);
+
+			const imageDrawerListSortingInstance = this.imageDrawerInstance.getComponentByName("ImageDrawerListSorting");
+			imageDrawerListSortingInstance.sortWithCurrentType();
 		}
 		else {
 			await imageDrawerListInstance.replaceImageListChildren([$el("label", { textContent: "No models were found." })]);
