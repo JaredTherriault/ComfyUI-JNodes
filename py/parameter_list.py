@@ -45,6 +45,9 @@ def parse_parameter_list_to_table(parameter_list, parsing_key, break_on_finding_
 def auto_convert_output(output, explicit_return_type = None):
     if explicit_return_type == "string":
         return output
+
+    if not isinstance(output, str): # already a real value (or None), nothing to convert
+        return output
     
     # auto
     try:
@@ -258,7 +261,7 @@ value for the given parameter name from that table. Using MakeParameterTable has
 a higher upfront cost than GetParameterFromList but with many parameters \
 this paradigm can be much, much faster."
 
-    OUTPUT_NODE = True
+    # OUTPUT_NODE = True
 
     @staticmethod
     def get_param(parameter_table, parameter_name, return_type = None, parameter_default = None):
@@ -295,7 +298,7 @@ this paradigm can be much, much faster."
         
         param = None
         try:
-            param = return_paramter_from_table(parameter_table, parameter_name, parameter_default, return_type)
+            param = return_paramter_from_table(parameter_table, parameter_name, default, return_type)
 
             if param == cached:
                 return_value = False
@@ -309,6 +312,10 @@ this paradigm can be much, much faster."
 
         return return_value
     
+    def parse_parameters_to_table(self, parameter_list, parsing_key, overwrite):   
+        parsed_list = parse_parameter_list_to_table(parameter_list, parsing_key, None, overwrite) 
+        return (parameter_list, parsed_list,) 
+
 NODE_CLASS_MAPPINGS = {
     
     # parameter_list
