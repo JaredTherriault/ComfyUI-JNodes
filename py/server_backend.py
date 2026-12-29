@@ -275,6 +275,7 @@ def list_immediate_subdirectories_request(request):
         return web.json_response({"success": False, "error": str(e)})
 
 def list_model_subdirectories_request(request):
+    reset_cancellation()
     try:
         type = request.rel_url.query.get("type", "loras")
         root_directory = convert_relative_comfyui_path_to_full_path(type)
