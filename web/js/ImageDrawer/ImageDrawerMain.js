@@ -251,16 +251,41 @@ class ImageDrawerMain extends ImageDrawerComponent {
 
 	isComfySidebarLeft() {
 
-		const sidebar = document.querySelector(".side-tool-bar-container");
-		if (sidebar) {
-			const sidebarParent = sidebar.parentElement;
+		return app.ui.settings.getSettingValue("Comfy.Sidebar.Location", "left") !== "right";
+	}
 
-			if (sidebarParent) {
-				return sidebarParent.classList.contains("comfyui-body-left");
-			}
-		}
+	// The draggable handle between the graph and the sidebar panel this drawer is shown in.
+	// Null when the drawer isn't currently in the sidebar.
+	getSidebarSplitterElement() {
 
-		return false;
+		const panelElement = this.imageDrawer.closest(".side-bar-panel");
+		const neighbours = [panelElement?.nextElementSibling, panelElement?.previousElementSibling];
+
+		// '.p-splitter-gutter' is for older Comfy frontends, which used PrimeVue's splitter
+		return neighbours.find((element) => element?.matches("[data-resize-handle], .p-splitter-gutter")) || null;
+	}
+
+	// Save the drawer width whenever the user finishes dragging the sidebar splitter
+	cacheDrawerWidthOnSplitterDrag(splitterElement) {
+
+		// Comfy can reuse the element between renders, so make sure to only bind once
+		if (this._boundSplitterElement === splitterElement) { return; }
+		this._boundSplitterElement = splitterElement;
+
+		splitterElement.addEventListener("pointerdown", (event) => {
+
+			// Ignore our own simulated drag, and drags made while another tab is open
+			if (!event.isTrusted || this.getSidebarSplitterElement() !== splitterElement) { return; }
+
+			// Listen on window because the pointer leaves the handle when the panel reaches its size limit
+			window.addEventListener("pointerup", () => {
+				requestAnimationFrame(() => {
+					if (this.getSidebarSplitterElement() === splitterElement) {
+						this.cacheDrawerWidthFromSplitterElement(splitterElement);
+					}
+				});
+			}, { once: true, capture: true });
+		});
 	}
 
 	registerAsSidebarTab() {
@@ -300,11 +325,14 @@ class ImageDrawerMain extends ImageDrawerComponent {
 
 					// Restore last drawer width / splitter position and
 					// cache splitter position so it can be restored on next session.
-					// We're specifically not using '.p-splitter-gutter-handle' here because
-					// the handle width is reset after dragging
-					const splitterElement = document.querySelector(".p-splitter-gutter:not(.hidden)");
+					const splitterElement = this.getSidebarSplitterElement();
 					if (splitterElement) {
-						
+
+						// Set handle width, the rule that uses it is in CSS.js
+						const handleSize = setting_SidebarSplitterHandleSize.value;
+						document.documentElement.classList.toggle("JNodes-custom-splitter-size", handleSize != 0);
+						document.documentElement.style.setProperty("--jnodes-splitter-size", `${handleSize}px`);
+
 						let savedWidthPercentage = this.setting_DrawerWidth.value / 100;
 						if (!this.isComfySidebarLeft()) {
 							savedWidthPercentage = 1.0 - savedWidthPercentage;
@@ -313,26 +341,7 @@ class ImageDrawerMain extends ImageDrawerComponent {
 						const rect = splitterElement.getBoundingClientRect();
 						utilitiesInstance.simulateDrag(splitterElement, rect.x, rect.y, endX, rect.y);
 
-						// Set handle width
-						if (setting_SidebarSplitterHandleSize.value != 0) {
-
-							splitterElement.style.width = `${setting_SidebarSplitterHandleSize.value}px`;
-						}
-
-						// Bind to pointerup for splitter so we can cache the width
-						splitterElement.addEventListener("pointerup", (e) => {
-							this.cacheDrawerWidthFromSplitterElement(splitterElement);
-						});
-					}
-
-					// Ensure that custom tooltips and such are not constrained to the bounds of the drawer
-					const panelElement = document.querySelector(".p-splitterpanel.side-bar-panel");
-					if (panelElement) {
-						panelElement.style.overflow = "visible";
-					}
-					const containerElement = document.querySelector(".sidebar-content-container");
-					if (containerElement) {
-						containerElement.style.overflow = "visible";
+						this.cacheDrawerWidthOnSplitterDrag(splitterElement);
 					}
 
 					// Ensure that the image drawer list is contained within the height of the sidebar panel

@@ -675,30 +675,25 @@ class JNodesUtilities {
 	}
 
 	simulateDrag(element, startX, startY, endX, endY) {
-		// Dispatch mousedown event at the starting position
-		let mousedownEvent = new MouseEvent("pointerdown", {
-			bubbles: true,
-			cancelable: true,
-			clientX: startX,
-			clientY: startY
-		});
-		element.dispatchEvent(mousedownEvent);
-	
-		// Dispatch mousemove event to simulate dragging
-		let mousemoveEvent = new MouseEvent("pointermove", {
-			bubbles: true,
-			cancelable: true,
-			clientX: endX,
-			clientY: endY
-		});
-		document.dispatchEvent(mousemoveEvent);
-	
-		// Dispatch mouseup event to release the drag
-		let mouseupEvent = new MouseEvent("pointerup", {
-			bubbles: true,
-			cancelable: true
-		});
-		document.dispatchEvent(mouseupEvent);
+		// Send both kinds of event, like a real drag does, since listeners can use either.
+		// They all bubble up from the element, so listeners on body, document and window get them too.
+		const dispatch = (type, clientX, clientY) => {
+			for (const prefix of ["pointer", "mouse"]) {
+				element.dispatchEvent(new MouseEvent(prefix + type, {
+					bubbles: true,
+					cancelable: true,
+					clientX,
+					clientY
+				}));
+			}
+		};
+
+		dispatch("down", startX, startY);
+		dispatch("move", endX, endY);
+
+		// Release on the next frame, once the layout has changed. Comfy measures the panel on release
+		// and only saves the new width if it's different from the starting one.
+		requestAnimationFrame(() => dispatch("up", endX, endY));
 	}
 
 	makePannableWithMiddleMouse(element) {

@@ -2,6 +2,7 @@ import { api } from "/scripts/api.js";
 import { app } from "/scripts/app.js";
 import { utilitiesInstance } from "../common/Utilities.js";
 import { SearchBar } from "../common/SearchBar.js";
+import { controlsClassName } from "../common/ControlStyles.js";
 import {$el} from "/scripts/ui.js";
 
 // Node that loads and saves texts with concatenation, favorites, and live edits
@@ -100,6 +101,7 @@ function createToolButtonsGrid(container, params) {
 
     if (!container) {
         container = $el("div", {
+            className: controlsClassName,
             style: {
                 position: "absolute",
                 pointerEvents: "auto",
@@ -1112,6 +1114,7 @@ class TextContainer {
 function createTextListWidget(node) {
     // Create container DOM
     const container = $el("div", {
+        className: controlsClassName,
         style: {
             position: "absolute",
             pointerEvents: "auto",

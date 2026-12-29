@@ -5,6 +5,7 @@ import { utilitiesInstance } from "./Utilities.js";
 import { $el } from "/scripts/ui.js";
 import { toggleVideoPlayback } from "./VideoControl.js";
 import { setting_VideoPlaybackOptions } from "./SettingsManager.js";
+import { controlsClassName } from "./ControlStyles.js";
 
 export class ModalOptions {
 
@@ -125,6 +126,7 @@ export class ModalManager {
 
 		this._modalContainer = $el("div", 
 			{
+				className: controlsClassName,
 				style: {
 
 					display: "block",

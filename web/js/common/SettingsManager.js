@@ -6,6 +6,7 @@ import { app } from "/scripts/app.js";
 
 import { info_VideoPlaybackOptions, options_VideoPlayback } from "../common/VideoOptions.js";
 import { utilitiesInstance } from "./Utilities.js";
+import { controlsClassName } from "./ControlStyles.js";
 
 export const defaultKeyList = "prompt, workflow, parameters";
 
@@ -738,6 +739,9 @@ function createExpandableSettingsArea() {
 export function addJNodesSetting(nameWidget, settingWidget, tooltip, bUseExpandableArea = false) {
 
     let title = tooltip ? tooltip.toString() : "";
+
+    // The widget is shown inside Comfy's settings dialog, so it has to carry the class itself
+    settingWidget?.classList.add(controlsClassName);
 
     if (!bUseExpandableArea){
         app.ui.settings.addSetting({

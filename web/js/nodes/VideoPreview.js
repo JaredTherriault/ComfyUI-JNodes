@@ -6,6 +6,7 @@ import { $el } from "/scripts/ui.js";
 import { app } from '/scripts/app.js'
 import { api } from '/scripts/api.js'
 import { utilitiesInstance } from "../common/Utilities.js";
+import { controlsClassName } from "../common/ControlStyles.js";
 
 const VideoTypes = [
 	"video/webm", "video/mp4", "video/ogg", // Video formats
@@ -104,6 +105,7 @@ const CreatePreviewElement = (name, val, format, node, jnodesPayload = null) => 
 
 	// Ideally info can be appended if we have a JNodesPayload since we get this info in python beforehand
 	container.infoTextArea = $el("textarea", {
+		className: controlsClassName,
 		wrap: "hard",
 		style: {
 			display: "none",

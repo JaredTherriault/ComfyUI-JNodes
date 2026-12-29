@@ -2,6 +2,7 @@
 // Styles cover layout, positioning, animations, theming, and responsive sizing.
 
 import { $el } from "/scripts/ui.js";
+import "../common/ControlStyles.js";
 
 $el("style", {
 	textContent: `
@@ -21,6 +22,21 @@ $el("style", {
     	width: -webkit-fill-available;  /* Mozilla-based browsers will ignore this. */
 		height: inherit;
 	}
+
+	/* Let tooltips and flyouts extend past the sidebar. Comfy keeps these elements when switching
+	   tabs, so this only applies while the drawer is in them; otherwise other tabs can't scroll. */
+	.side-bar-panel:has(.JNodes-image-drawer),
+	.sidebar-content-container:has(.JNodes-image-drawer) {
+		overflow: visible !important;
+	}
+
+	/* "Sidebar Splitter Handle Size" setting. The handle is next to the panel, after it when the
+	   sidebar is on the left and before it when it's on the right. */
+	.JNodes-custom-splitter-size .side-bar-panel:has(.JNodes-image-drawer) + :is([data-resize-handle], .p-splitter-gutter),
+	.JNodes-custom-splitter-size :is([data-resize-handle], .p-splitter-gutter):has(+ .side-bar-panel .JNodes-image-drawer) {
+		width: var(--jnodes-splitter-size) !important;
+	}
+
 	.JNodes-image-drawer--top-left, 
 	.JNodes-image-drawer--top-right,
 	.JNodes-image-drawer--bottom-left,
