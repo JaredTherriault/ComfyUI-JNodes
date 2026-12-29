@@ -424,27 +424,40 @@ class RemoveParseableDataForInference:
         return {
             "required": {
                 "in_string": ("STRING", {"default": "", "multiline": True}),
+                "max_adjacent_newlines": ("INT", {"default": 2, "min": -1}),
             }
         }
     
     RETURN_TYPES = ("STRING",)
     FUNCTION = "remove_parseable_data_from_string_wrapper"
 
-    def remove_parseable_data_from_string(self, in_string):
+    def remove_parseable_data_from_string(self, in_string, max_adjacent_newlines=2):
         # Step 1: Remove <...> blocks entirely
         result = re.sub(r'<.*?>', '', in_string, flags=re.DOTALL)
-        
-        # Step 2: Remove actual newlines and escaped newlines without touching spaces
-        result = re.sub(r'\n|\\n', ' ', result)
-        
+
+        # Step 2: Handle newlines based on max_adjacent_newlines
+        # Matches runs of consecutive newlines (literal \n or escaped \\n)
+        if max_adjacent_newlines == 0:
+            # Collapse all newlines in each run to a single space
+            result = re.sub(r'(\n|\\n)+', ' ', result)
+        elif max_adjacent_newlines > 0:
+            # Collapse runs exceeding max_adjacent_newlines, keeping exactly that many
+            def _collapse_newlines(match):
+                # Count both literal newlines and escaped \n sequences
+                newline_count = match.group(0).count('\n') + match.group(0).count('\\n')
+                if newline_count > max_adjacent_newlines:
+                    return '\n' * max_adjacent_newlines
+                return match.group(0)
+            result = re.sub(r'(\n|\\n)+', _collapse_newlines, result)
+
         # Step 3: Remove empty comma elements, preserve spaces exactly as typed
         parts = [p for p in result.split(',') if p != '']
         result = ','.join(parts)
-        
+
         return result
-    
-    def remove_parseable_data_from_string_wrapper(self, in_string):
-        return (self.remove_parseable_data_from_string(in_string),)
+
+    def remove_parseable_data_from_string_wrapper(self, in_string, max_adjacent_newlines=2):
+        return (self.remove_parseable_data_from_string(in_string, max_adjacent_newlines),)
     
 class PromptBuilderSingleSubject:
     @classmethod
