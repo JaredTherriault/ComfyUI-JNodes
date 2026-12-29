@@ -5,7 +5,7 @@ import math
 import torch
 import folder_paths
 from .logger import logger
-from .utils import any, AnyType, get_clean_filename, get_leaf_directory
+from .utils import any, AnyType, get_clean_filename, get_leaf_directory, get_string_from_list, get_string_list_count
 
 
 class GetTempDirectory:
@@ -175,6 +175,42 @@ class GetLeafDirectory:
     def get_string(self, path):
         return (get_leaf_directory(path),)
 
+class GetStringFromList:
+    RETURN_TYPES = ("STRING",)
+    INPUT_IS_LIST = True
+    FUNCTION = "get_value"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "string_list": ("STRING", {"forceInput": True}),
+                "index": ("INT", {"default": 0, "min": 0, "step": 1}),
+            }
+        }
+
+    def get_value(self, string_list, index):
+        idx = index[0] if isinstance(index, list) else index
+        return (get_string_from_list(string_list, idx),)
+
+
+class GetStringListCount:
+    RETURN_TYPES = ("INT",)
+    INPUT_IS_LIST = True
+    FUNCTION = "get_count"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "string_list": ("STRING", {"forceInput": True}),
+            }
+        }
+
+    def get_count(self, string_list):
+        return (get_string_list_count(string_list),)
+
+
 class EmptyCudaCache:
     @classmethod
     def INPUT_TYPES(s):
@@ -337,6 +373,8 @@ NODE_CLASS_MAPPINGS = {
     "JNodes_StringToBool": StringToBool,
     "JNodes_StringToJsonObject": StringToJsonObject,
     "JNodes_GetVramInfo": GetVramInfo,
+    "JNodes_GetStringFromList": GetStringFromList,
+    "JNodes_GetStringListCount": GetStringListCount,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
@@ -359,4 +397,6 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "JNodes_StringToBool": "String To Bool",
     "JNodes_StringToJsonObject": "String To Json Object",
     "JNodes_GetVramInfo": "Get VRAM Info",
+    "JNodes_GetStringFromList": "Get String From List",
+    "JNodes_GetStringListCount": "Get String List Length",
 }
